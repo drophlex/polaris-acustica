@@ -9,6 +9,12 @@
   document.head.appendChild(css);
   // hide the coffee line (tips go through the store rules) — keep suggestions
   document.querySelectorAll("#fbk p").forEach(function (p) { if (/caf[eé]|coffee/i.test(p.textContent)) p.style.display = "none"; });
+  function askReview() {
+    try { var at = +localStorage.getItem("psl_review_at") || 0; if (Date.now() - at < 120 * 864e5) return; localStorage.setItem("psl_review_at", String(Date.now())); } catch (e) {}
+    try { Capacitor.nativePromise("InAppReview", "requestReview", {}).catch(function () {}); } catch (e) {}
+  }
+  // a finished PDF report is a good moment to ask for a store review (the store decides whether to show it)
+  document.addEventListener("click", function (e) { var t = e.target && e.target.closest && e.target.closest("#proPdf"); if (t) setTimeout(askReview, 4000); }, true);
   function grant(save) {
     if (!R || !R.PRO) return;
     R.PRO.lic = { p: "pro", n: Capacitor.getPlatform() === "ios" ? "App Store" : "Google Play", d: new Date().toLocaleDateString() , store: true };
@@ -37,7 +43,7 @@
     s.register([{ id: PID, type: C.ProductType.NON_CONSUMABLE, platform: plat }]);
     s.when().productUpdated(function (p) { if (p.id === PID) { product = p; var b = document.querySelector("#pro [data-native]"); if (b) b.textContent = T("Obtener Pro", "Get Pro") + " · " + p.pricing.price; } })
       .approved(function (t) { t.verify(); }).verified(function (r) { r.finish(); })
-      .finished(function () { grant(true); })
+      .finished(function () { grant(true); setTimeout(askReview, 5000); })
       .receiptUpdated(function () { var p = s.get(PID, plat); if (p && p.owned) grant(true); });
     s.initialize([plat]);
   }, false);
