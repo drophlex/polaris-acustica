@@ -23,6 +23,7 @@
   }
   function patchPanel() {
     var a = document.getElementById("proPay"); if (!a || a.dataset.native) return;
+    if (a.tagName === "BUTTON") return;
     var box = a.parentNode, note = box.previousElementSibling;
     if (note && note.classList.contains("note") && /PayPal/i.test(note.textContent)) note.textContent = T("Pago único. Se compra en la tienda y queda en tu cuenta: si cambias de teléfono, pulsa Restaurar compras.", "One payment. Bought through the store and kept on your account: on a new phone, press Restore purchases.");
     var b = document.createElement("button"); b.className = a.className; b.type = "button"; b.dataset.native = "1";
@@ -31,7 +32,8 @@
     var r = document.createElement("button"); r.className = "btn"; r.type = "button"; r.textContent = T("Restaurar compras", "Restore purchases");
     r.onclick = function () { var C = window.CdvPurchase; if (C) C.store.restorePurchases(); };
     box.replaceChild(b, a); box.insertBefore(r, b.nextSibling);
-    box.querySelectorAll("a[href*='paypal']").forEach(function (x) { x.remove(); });
+    box.querySelectorAll("a[href*='paypal'],a[href^='mailto:']").forEach(function (x) { x.remove(); });
+    var tag = document.querySelector("#pro h2 .tag"); if (tag && /MXN|USD|\$/.test(tag.textContent)) tag.textContent = product && product.pricing ? product.pricing.price : "Pro";
   }
   var pro = document.getElementById("pro");
   if (pro) new MutationObserver(patchPanel).observe(pro, { childList: true, subtree: true });
