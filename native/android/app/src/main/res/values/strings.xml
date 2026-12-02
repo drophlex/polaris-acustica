@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Polaris Acústica</string>
+    <string name="title_activity_main">Polaris Acústica</string>
+    <string name="package_name">mx.polarissoundlab.acustica</string>
+    <string name="custom_url_scheme">mx.polarissoundlab.acustica</string>
+</resources>

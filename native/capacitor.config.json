@@ -1,0 +1,22 @@
+{
+  "appId": "mx.polarissoundlab.acustica",
+  "appName": "Polaris Acústica",
+  "webDir": "www",
+  "backgroundColor": "#08050e",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#08050e",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#08050e",
+      "style": "DARK"
+    }
+  }
+}
