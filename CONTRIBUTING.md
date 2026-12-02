@@ -4,7 +4,7 @@ Este proyecto es mantenido por **Polaris Sound Lab** (Mérida, Yucatán, México
 
 ## ¿Tienes una idea o quieres modificarlo?
 1. Abre una [propuesta de cambio](../../issues/new?template=propuesta.yml) y cuéntame qué te gustaría mejorar y por qué.
-2. También puedes escribirme a **drophlex@gmail.com** o a @polaris.sound.lab en Instagram.
+2. También puedes escribirme a **hola@polarissoundlab.com** o a @polaris.sound.lab en Instagram.
 3. Si la idea me convence, te doy acceso (colaborador) para que trabajes el código en una rama y abras un Pull Request. Yo lo reviso y decido si se integra.
 
 ## Reglas
