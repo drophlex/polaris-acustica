@@ -295,7 +295,7 @@ Instagram <a href="{IG}">@polaris.sound.lab</a> · YouTube <a href="{YT}">@Polar
 <h3>{T('Preguntas frecuentes', 'FAQ')}</h3>
 {table([T('Pregunta', 'Question'), T('Respuesta', 'Answer')], faq)}
 <div class="card"><h3 style="margin-top:0">{T('Sugerencias y contacto', 'Suggestions and contact')}</h3>
-<p>{T('Las leo todas', 'I read them all')}: <b>drophlex@gmail.com</b><br>{T('Ideas para la app', 'Ideas for the app')}: <a href="{REPO}/issues/new/choose">{T('abre una propuesta en GitHub', 'open a proposal on GitHub')}</a><br>
+<p>{T('Las leo todas', 'I read them all')}: <b>hola@polarissoundlab.com</b><br>{T('Ideas para la app', 'Ideas for the app')}: <a href="{REPO}/issues/new/choose">{T('abre una propuesta en GitHub', 'open a proposal on GitHub')}</a><br>
 {T('App', 'App')}: <a href="{APP}">drophlex.github.io/polaris-acustica</a></p>
 <p style="margin-top:.1in">{T('Si te sirvió mi trabajo, invítame un café:', 'If my work helped you, buy me a coffee:')}</p><p style="margin-top:.06in"><a class="paypal" href="{DON}">♥ {T('DONAR CON PAYPAL', 'DONATE WITH PAYPAL')}</a></p></div>
 <p style="font-size:8.6pt;color:var(--mute);margin-top:.14in">© 2026 Polaris Sound Lab · Mérida, Yucatán, México · <a href="{IG}">@polaris.sound.lab</a> · <a href="{YT}">YouTube @PolarisSoundLab</a></p>
