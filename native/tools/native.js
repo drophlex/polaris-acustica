@@ -9,6 +9,17 @@
   document.head.appendChild(css);
   // hide the coffee line (tips go through the store rules) — keep suggestions
   document.querySelectorAll("#fbk p").forEach(function (p) { if (/caf[eé]|coffee/i.test(p.textContent)) p.style.display = "none"; });
+  /* clock and battery always readable: dark icons on a light page, light icons on a dark one (Android 15+ draws the app under the bar) */
+  function bars() {
+    try {
+      var m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255], l = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255, style = l > 0.5 ? "LIGHT" : "DARK", P = Capacitor.Plugins || {};
+      if (P.StatusBar) P.StatusBar.setStyle({ style: style }).catch(function () {});
+      if (P.SystemBars) P.SystemBars.setStyle({ style: style }).catch(function () {});
+    } catch (e) {}
+  }
+  bars(); setTimeout(bars, 600);
+  new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { setTimeout(bars, 50); }); } catch (e) {}
   function askReview() {
     try { var at = +localStorage.getItem("psl_review_at") || 0; if (Date.now() - at < 120 * 864e5) return; localStorage.setItem("psl_review_at", String(Date.now())); } catch (e) {}
     try { Capacitor.nativePromise("InAppReview", "requestReview", {}).catch(function () {}); } catch (e) {}
