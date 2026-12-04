@@ -35,6 +35,19 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p ~/.appstoreconnect/private_keys; K=~/.appstoreconnect/private_keys/AuthKey_$KID.p8; printf '%s\n' "$P8" > $K
+          pip3 install -q --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install -q pyjwt cryptography
+          python3 - "$K" <<'PY'
+          import sys, os, re, time, json, urllib.request, jwt
+          p = open(sys.argv[1]).read(); kid = os.environ['KID'].strip(); iss = os.environ['ISS'].strip()
+          print('key file: begins', p.strip().splitlines()[0][:27], '| lines', len(p.strip().splitlines()))
+          print('key id length', len(kid), '| issuer looks like uuid', bool(re.fullmatch(r'[0-9a-f-]{36}', iss)))
+          tok = jwt.encode({'iss': iss, 'iat': int(time.time()), 'exp': int(time.time()) + 600, 'aud': 'appstoreconnect-v1'}, p, algorithm='ES256', headers={'kid': kid})
+          try:
+              r = urllib.request.urlopen(urllib.request.Request('https://api.appstoreconnect.apple.com/v1/apps?limit=5', headers={'Authorization': 'Bearer ' + tok}))
+              print('ASC API OK, apps:', [a['attributes']['bundleId'] for a in json.load(r)['data']])
+          except urllib.error.HTTPError as e:
+              print('ASC API', e.code, e.read().decode()[:400])
+          PY
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath $RUNNER_TEMP/App.xcarchive archive DEVELOPMENT_TEAM=$TEAM CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
