@@ -11,7 +11,7 @@ android {
         applicationId "mx.polarissoundlab.acustica"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2010
+        versionCode 2010 + ((System.getenv("BUILD_NUMBER") ?: "0") as Integer)
         versionName "2.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
