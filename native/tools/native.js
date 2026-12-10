@@ -5,7 +5,7 @@
   var es = function () { return (document.documentElement.lang || "es").indexOf("es") === 0; };
   var T = function (a, b) { return es() ? a : b; };
   var css = document.createElement("style");
-  css.textContent = "#fbPay,#fbPayCopy{display:none!important}.storeNote{opacity:.8}";
+  css.textContent = "#fbPay,#fbPayCopy{display:none!important}.storeNote{opacity:.8}details.proact{display:none!important}";   /* store edition: Pro only through the store (no codes bought elsewhere) */
   document.head.appendChild(css);
   // hide the coffee line (tips go through the store rules) — keep suggestions
   document.querySelectorAll("#fbk p").forEach(function (p) { if (/caf[eé]|coffee/i.test(p.textContent)) p.style.display = "none"; });
@@ -46,6 +46,21 @@
     box.querySelectorAll("a[href*='paypal'],a[href^='mailto:']").forEach(function (x) { x.remove(); });
     var tag = document.querySelector("#pro h2 .tag"); if (tag && /MXN|USD|\$/.test(tag.textContent)) tag.textContent = product && product.pricing ? product.pricing.price : "Pro";
   }
+  /* store edition: the web's licence price (149 MXN) and the word "licence" never show; the store's price does */
+  function scrub() {
+    var price = product && product.pricing ? product.pricing.price : "Pro";
+    ["pro", "proBar", "recs", "shop"].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        var t = n.nodeValue, u = t.replace(/149\s*MXN/g, price).replace(/la licencia/g, "Pro").replace(/the licen[cs]e/g, "Pro").replace(/activa la licencia/g, "activa Pro").replace(/licen[cs]e/gi, "Pro");
+        if (u !== t) n.nodeValue = u;
+      }
+    });
+  }
+  var scrubbing = false;
+  new MutationObserver(function () { if (scrubbing) return; scrubbing = true; try { scrub(); } finally { scrubbing = false; } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  scrub();
   var pro = document.getElementById("pro");
   if (pro) new MutationObserver(patchPanel).observe(pro, { childList: true, subtree: true });
   patchPanel();
