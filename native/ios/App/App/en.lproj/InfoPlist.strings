@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Polaris Acústica";
+"NSMicrophoneUsageDescription" = "Polaris Acústica listens to the room for a few seconds to measure noise and echo. Nothing is recorded or sent.";
