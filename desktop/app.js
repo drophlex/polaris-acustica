@@ -23,7 +23,7 @@ async function open() {
   close(); const c = A.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'playback' }); if (S.out && c.setSinkId) await c.setSinkId(S.out);
   A.stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: S.inp ? { exact: S.inp } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 8 } } });
   const tr = A.stream.getAudioTracks()[0], st = tr.getSettings(); A.dirty = st.echoCancellation === true || st.noiseSuppression === true || st.autoGainControl === true; tr.onended = () => { stop(); msg = t('Se desconectó la interfaz. Conéctala y repite.', 'The interface was disconnected. Reconnect it and repeat.'); draw(); };
-  await c.audioWorklet.addModule('recorder.js'); const s = c.createMediaStreamSource(A.stream); A.node = new AudioWorkletNode(c, 'psl-rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCountMode: 'max' });
+  await c.audioWorklet.addModule('recorder.js?v=31'); const s = c.createMediaStreamSource(A.stream); A.node = new AudioWorkletNode(c, 'psl-rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCountMode: 'max' });
   A.node.port.onmessage = e => { const m = e.data; if (!m.d) return; A.chans = m.d.length; m.d.forEach((a, i) => { let p = 0; for (const v of a) if (Math.abs(v) > p) p = Math.abs(v); A.peak[i] = Math.max(p, (A.peak[i] || 0) * .8); }); if (A.rec) A.rec.push({ f: m.f, a: m.d[Math.min(S.ch, m.d.length - 1)] }); };
   A.srcNode = s; s.connect(A.node); /* the microphone is recorded only; it is never connected to the output */ const z = c.createGain(); z.gain.value = 0; A.node.connect(z).connect(c.destination); A.out = c.createGain(); A.out.gain.value = 1; A.out.connect(c.destination); await c.resume();
 }
@@ -37,7 +37,7 @@ async function tone(side) { try { if (!A.ctx) await open(); if (A.on === side) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- analysis in the background ---------- */
-let W = null, jobs = {}; function analyse(d, tr) { if (!W) { W = new Worker('worker.js'); W.onmessage = e => { const j = jobs[e.data.id]; delete jobs[e.data.id]; e.data.err ? j[1](new Error(e.data.err)) : j[0](e.data.take); }; } return new Promise((a, b) => { const id = Math.random(); jobs[id] = [a, b]; W.postMessage({ id, cal: S.cal, ...d }, tr || []); }); }
+let W = null, jobs = {}; function analyse(d, tr) { if (!W) { W = new Worker('worker.js?v=31'); W.onmessage = e => { const j = jobs[e.data.id]; delete jobs[e.data.id]; e.data.err ? j[1](new Error(e.data.err)) : j[0](e.data.take); }; } return new Promise((a, b) => { const id = Math.random(); jobs[id] = [a, b]; W.postMessage({ id, cal: S.cal, ...d }, tr || []); }); }
 async function measure() {
   if (busy) return; busy = true; aborted = false; msg = ''; const pos = S.pos, sr = 48000, opt = opts(), ui = (h, n, p) => { const c = $('#cnt'), l = $('#ph'), b = $('#pb'); if (c) c.textContent = n; if (l) l.textContent = h; if (b) b.style.width = p + '%'; }; draw(); $('#stop').hidden = false;
   try {
