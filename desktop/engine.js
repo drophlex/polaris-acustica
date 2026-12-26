@@ -131,9 +131,10 @@ function interp(p, f) { if (f <= p[0][0]) return p[0][1]; for (let i = 1; i < p.
 /* ---------- One position: recording -> numbers ---------- */
 function analyzeTake(rec, plan, opt) {
   opt = opt || {}; const { sw, seg, pre, order, sr, gain } = plan, D = plan.D || (plan.D = makeDeconv(sw, seg)), cal = opt.cal ? GRID.map(f => interp(opt.cal, f)) : null, irs = {}, out = { sr, f1: sw.f1, f2: sw.f2, ch: {}, issues: [] };
+const raw = rec; { /* wireless or busy outputs arrive late: if two sweeps agree on when, line everything up before measuring */ const late = k => arrival(deconv(rec, pre + k * seg, seg + Math.round(sr * .5), D, gain), sr, sw.f1, sw.f2), at = late(0); out.latencyMs = at.t * 1000; if (at.t > .06 && Math.abs(late(order.length - 1).t - at.t) < .005) { const k = at.i - Math.round(sr * .02); if (rec.length - k > pre + seg) rec = rec.slice(k); } }
   let peak = 0, clip = 0; for (let i = pre; i < rec.length; i++) { const v = Math.abs(rec[i]); if (v > peak) peak = v; if (v >= .985) clip++; } out.peak = db(peak); out.clip = clip;
   order.forEach((o, i) => { irs[o] = deconv(rec, pre + i * seg, seg, D, gain); });
-  const nl = Math.min(pre - Math.round(sr * .4), seg), nir = deconv(rec, Math.round(sr * .3), nl, D, gain * Math.sqrt(nl / seg));
+  const nl = Math.min(pre - Math.round(sr * .4), seg), nir = deconv(raw, Math.round(sr * .3), nl, D, gain * Math.sqrt(nl / seg));
   const a = {}; for (const o of order) a[o] = arrival(irs[o], sr, sw.f1, sw.f2);
   const drift = a.L2 ? a.L2.t - a.L.t : 0, per = drift / (order.indexOf('L2') - order.indexOf('L') || 1); out.driftMs = drift * 1000;
   for (const o of order) {
@@ -172,6 +173,15 @@ function suggestEq(avg, target, f1, f2) {
 }
 function peq(f, f0, g, Q) { const A = Math.pow(10, g / 40), x = f / f0 - f0 / f; return dbp((x * x + (A / Q) ** 2) / (x * x + (1 / (A * Q)) ** 2)); }
 
-const api = { fft, GRID, C, db, dbp, mean, makeSweep, makePlan, makeDeconv, deconv, arrival, spectrum, smooth, bandAvg, bandMean, decay, reflections, analyzeTake, parseCal, interp, notches, notchFromDelay, pathFromNotch, suggestEq, peq, pow2 };
+/* Fine tuning after the first guess: every filter is adjusted together, as AutoEq and RoomEQ do. Cut only.
+   Below `split` the room rules, so narrow filters are allowed; above it only broad ones. `w` lowers the weight of what changes from seat to seat. */
+function fitEq(avg, target, o) {
+  const I = GRID.map((f, i) => i).filter(i => GRID[i] >= o.lo * .8 && GRID[i] <= o.hi * 1.25 && isFinite(avg[i])), W = I.map(i => o.w ? o.w[i] : 1), d = I.map(i => avg[i] - target[i]);
+  const qm = f => f < o.split ? 8 : 2, cost = F => { let s = 0; I.forEach((i, k) => { let v = d[k]; for (const q of F) v += peq(GRID[i], q.f, q.g, q.Q); const e = v > 0 ? v * v : Math.max(0, v * v - Math.min(0, d[k]) ** 2) * .8; s += e * W[k]; }); return s / I.length + F.length * .02; };
+  let cur = avg.slice(), F = []; for (let n = 0; n < o.n; n++) { const s = suggestEq(cur.map((v, i) => o.w && isFinite(v) ? target[i] + (v - target[i]) * Math.sqrt(o.w[i]) : v), target, o.lo, o.hi)[0]; if (!s) break; const q = { f: s.f, g: Math.max(-o.max, s.g), Q: Math.min(s.Q, qm(s.f)) }; F.push(q); cur = avg.map((v, i) => F.reduce((a, z) => a + peq(GRID[i], z.f, z.g, z.Q), v)); }
+  let best = cost(F); for (let st = 1; st > .06; st *= .6) for (let r = 0; r < 4; r++) for (const q of F) for (const [k, up] of [['f', v => v * 2 ** (st / 6)], ['f', v => v / 2 ** (st / 6)], ['g', v => v - 2 * st], ['g', v => v + 2 * st], ['Q', v => v * (1 + .6 * st)], ['Q', v => v / (1 + .6 * st)]]) { const old = { ...q }; q[k] = up(q[k]); q.f = Math.min(o.hi, Math.max(o.lo, q.f)); q.g = Math.min(0, Math.max(-o.max, q.g)); q.Q = Math.min(qm(q.f), Math.max(.5, q.Q)); const c = cost(F); if (c < best - 1e-6) best = c; else Object.assign(q, old); }
+  return F.filter(q => q.g <= -.75).map(q => ({ f: Math.round(q.f), g: Math.round(q.g * 2) / 2, Q: Math.round(q.Q * 10) / 10 })).sort((a, b) => a.f - b.f);
+}
+const api = { fitEq, fft, GRID, C, db, dbp, mean, makeSweep, makePlan, makeDeconv, deconv, arrival, spectrum, smooth, bandAvg, bandMean, decay, reflections, analyzeTake, parseCal, interp, notches, notchFromDelay, pathFromNotch, suggestEq, peq, pow2 };
 if (typeof module !== 'undefined') module.exports = api; else root.PAE = api;
 })(typeof self !== 'undefined' ? self : this);
