@@ -1,0 +1,4 @@
+/* Raw capture: one Float32 block per channel, no processing. */
+class Rec extends AudioWorkletProcessor { constructor() { super(); this.on = true; this.n = 0; this.b = []; this.port.onmessage = e => { if (e.data === 'stop') this.on = false; }; }
+  process(i) { const c = i[0]; if (c && c.length) { this.b.push(c.map(x => x.slice())); if (++this.n === 1) this.port.postMessage({ first: currentFrame }); if (this.b.length === 16) { const k = this.b[0].length, o = []; for (let q = 0; q < k; q++) { const a = new Float32Array(128 * 16); this.b.forEach((x, j) => x[q] && a.set(x[q], j * 128)); o.push(a); } this.port.postMessage({ d: o, f: currentFrame - 15 * 128 }, o.map(a => a.buffer)); this.b = []; } } else if (this.b.length) { this.b.push(this.b[0].map(() => new Float32Array(128))); } return this.on; } }
+registerProcessor('psl-rec', Rec);
