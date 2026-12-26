@@ -192,7 +192,7 @@ El código se publica para que lo puedas consultar, pero **solo el responsable p
 
 ## ¿Te gusta la app? ¿Tienes sugerencias?
 
-Las leo todas: **drophlex@gmail.com**. Si te sirvió mi trabajo, [invítame un café](https://www.paypal.com/donate?business=drophlex%40gmail.com&currency_code=USD&item_name=Caf%C3%A9%20para%20Polaris%20Sound%20Lab) (PayPal: drophlex@gmail.com).
+Las leo todas: **drophlex@gmail.com**. Si te sirvió mi trabajo, [invítame un café](https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Caf%C3%A9%20para%20Polaris%20Sound%20Lab&currency_code=USD&no_shipping=1) (PayPal: drophlex@gmail.com).
 
 ## Créditos
 

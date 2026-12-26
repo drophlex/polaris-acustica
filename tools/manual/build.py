@@ -18,7 +18,7 @@ OUT = pathlib.Path('/tmp/pa_manual'); OUT.mkdir(exist_ok=True)
 
 APP = 'https://drophlex.github.io/polaris-acustica/'
 REPO = 'https://github.com/drophlex/polaris-acustica'
-DON = 'https://www.paypal.com/donate?business=drophlex%40gmail.com&amp;currency_code=USD&amp;item_name=Polaris+Acustica'
+DON = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=drophlex%40gmail.com&amp;item_name=Support%20Polaris%20Acustica&amp;currency_code=USD&amp;no_shipping=1'
 IG, YT = 'https://www.instagram.com/polaris.sound.lab/', 'https://www.youtube.com/@PolarisSoundLab'
 L = 'es'
 def T(es, en): return en if L == 'en' else es
