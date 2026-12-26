@@ -34,8 +34,8 @@ function makeSweep(sr, dur, f1, f2) {
 /* One take = noise listen, then L, R, L+R and L again. The second L shows clock drift and whether the take can be trusted. */
 function makePlan(sr, opt) {
   const sw = makeSweep(sr, opt.dur || 5, opt.f1 || 100, opt.f2 || 16000), tail = opt.tail || 2.5, seg = Math.round((sw.dur + tail) * sr), pre = Math.round((opt.noise || 4) * sr);
-  const order = opt.order || ['L', 'R', 'B', 'L2'], total = pre + seg * order.length, l = new Float32Array(total), r = new Float32Array(total), g = Math.pow(10, (opt.level == null ? -30 : opt.level) / 20);
-  order.forEach((o, i) => { const s = pre + i * seg; for (let k = 0; k < sw.x.length; k++) { const v = sw.x[k] * g; if (o !== 'R') l[s + k] = v; if (o === 'R' || o === 'B') r[s + k] = v; } });
+  const order = opt.order || ['L', 'R', 'B', 'L2', 'R2'], total = pre + seg * order.length, l = new Float32Array(total), r = new Float32Array(total), g = Math.pow(10, (opt.level == null ? -30 : opt.level) / 20);
+  order.forEach((o, i) => { const s = pre + i * seg; for (let k = 0; k < sw.x.length; k++) { const v = sw.x[k] * g; if (o[0] !== 'R') l[s + k] = v; if (o[0] !== 'L') r[s + k] = v; } });
   return { sw, seg, pre, order, total, l, r, sr, gain: g };
 }
 
@@ -131,7 +131,7 @@ function interp(p, f) { if (f <= p[0][0]) return p[0][1]; for (let i = 1; i < p.
 /* ---------- One position: recording -> numbers ---------- */
 function analyzeTake(rec, plan, opt) {
   opt = opt || {}; const { sw, seg, pre, order, sr, gain } = plan, D = plan.D || (plan.D = makeDeconv(sw, seg)), cal = opt.cal ? GRID.map(f => interp(opt.cal, f)) : null, irs = {}, out = { sr, f1: sw.f1, f2: sw.f2, ch: {}, issues: [] };
-const raw = rec; { /* wireless or busy outputs arrive late: if two sweeps agree on when, line everything up before measuring */ const late = k => arrival(deconv(rec, pre + k * seg, seg + Math.round(sr * .5), D, gain), sr, sw.f1, sw.f2), at = late(0); out.latencyMs = at.t * 1000; if (at.t > .06 && Math.abs(late(order.length - 1).t - at.t) < .005) { const k = at.i - Math.round(sr * .02); if (rec.length - k > pre + seg) rec = rec.slice(k); } }
+const raw = rec; { /* wireless or busy outputs arrive late: if two sweeps agree on when, line everything up before measuring */ const late = k => arrival(deconv(rec, pre + k * seg, seg + Math.round(sr * .5), D, gain), sr, sw.f1, sw.f2), at = late(0); out.latencyMs = at.t * 1000; if (at.t > .06 && Math.abs(late(Math.max(0, order.indexOf('L2'))).t - at.t) < .005) { const k = at.i - Math.round(sr * .02); if (rec.length - k > pre + seg) rec = rec.slice(k); } }
   let peak = 0, clip = 0; for (let i = pre; i < rec.length; i++) { const v = Math.abs(rec[i]); if (v > peak) peak = v; if (v >= .985) clip++; } out.peak = db(peak); out.clip = clip;
   order.forEach((o, i) => { irs[o] = deconv(rec, pre + i * seg, seg, D, gain); });
   const nl = Math.min(pre - Math.round(sr * .4), seg), nir = deconv(raw, Math.round(sr * .3), nl, D, gain * Math.sqrt(nl / seg));
@@ -147,7 +147,7 @@ const raw = rec; { /* wireless or busy outputs arrive late: if two sweeps agree 
     }
   }
   if (a.L && a.R) { out.delayMs = (out.ch.L.t - out.ch.R.t) * 1000; out.pol = relPolarity(irs.L, a.L.i, irs.R, a.R.i, sr, sw.f1); }
-  if (irs.L2) { const l = out.ch.L.mag, m = out.ch.L2.mag, d = l.map((v, i) => Math.abs(v - m[i])).filter((v, i) => GRID[i] >= Math.max(250, sw.f1) && GRID[i] <= 8000 && isFinite(v)); out.repeat = mean(d); out.levelRepeat = Math.abs(bandAvg(l, 500, 4000) - bandAvg(m, 500, 4000)); }
+  out.repeat = out.levelRepeat = NaN; for (const [x, y] of [['L', 'L2'], ['R', 'R2']]) if (irs[y]) { const l = out.ch[x].mag, m = out.ch[y].mag, d = l.map((v, i) => Math.abs(v - m[i])).filter((v, i) => GRID[i] >= Math.max(250, sw.f1) && GRID[i] <= 8000 && isFinite(v)); out.repeat = Math.max(out.repeat || 0, mean(d)); out.levelRepeat = Math.max(out.levelRepeat || 0, Math.abs(bandAvg(l, 500, 4000) - bandAvg(m, 500, 4000))); }
   const sn = Math.min(...['L', 'R'].filter(o => out.ch[o]).map(o => bandMean(out.ch[o].snr, Math.max(200, sw.f1), 8000))); out.snr = sn; out.snrBands = [[125, 250], [250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000], [8000, 16000]].map(([x, y]) => ({ f: x, v: Math.min(...['L', 'R'].filter(o => out.ch[o]).map(o => bandMean(out.ch[o].snr, x, y))) }));
   const I = (k, bad) => out.issues.push({ k, bad });
   if (clip > 2) I('clip', true); else if (out.peak > -3) I('hot', false); if (peak < 1e-4) I('silent', true); else if (sn < 15) I('noise', true); else if (sn < 25) I('lowsnr', false);
@@ -177,7 +177,7 @@ function peq(f, f0, g, Q) { const A = Math.pow(10, g / 40), x = f / f0 - f0 / f;
    Below `split` the room rules, so narrow filters are allowed; above it only broad ones. `w` lowers the weight of what changes from seat to seat. */
 function fitEq(avg, target, o) {
   const I = GRID.map((f, i) => i).filter(i => GRID[i] >= o.lo * .8 && GRID[i] <= o.hi * 1.25 && isFinite(avg[i])), W = I.map(i => o.w ? o.w[i] : 1), d = I.map(i => avg[i] - target[i]);
-  const qm = f => f < o.split ? 8 : 2, cost = F => { let s = 0; I.forEach((i, k) => { let v = d[k]; for (const q of F) v += peq(GRID[i], q.f, q.g, q.Q); const e = v > 0 ? v * v : Math.max(0, v * v - Math.min(0, d[k]) ** 2) * .8; s += e * W[k]; }); return s / I.length + F.length * .02; };
+  const qm = f => f < o.split ? 8 : 2, cost = F => { let s = 0; I.forEach((i, k) => { let v = d[k]; for (const q of F) v += peq(GRID[i], q.f, q.g, q.Q); const e = v > 0 ? v * v : Math.max(0, v * v - Math.min(0, d[k]) ** 2) * .8; if (v - d[k] < -o.max) s += 40 * (v - d[k] + o.max) ** 2; s += e * W[k]; }); return s / I.length + F.length * .02; };
   let cur = avg.slice(), F = []; for (let n = 0; n < o.n; n++) { const s = suggestEq(cur.map((v, i) => o.w && isFinite(v) ? target[i] + (v - target[i]) * Math.sqrt(o.w[i]) : v), target, o.lo, o.hi)[0]; if (!s) break; const q = { f: s.f, g: Math.max(-o.max, s.g), Q: Math.min(s.Q, qm(s.f)) }; F.push(q); cur = avg.map((v, i) => F.reduce((a, z) => a + peq(GRID[i], z.f, z.g, z.Q), v)); }
   let best = cost(F); for (let st = 1; st > .06; st *= .6) for (let r = 0; r < 4; r++) for (const q of F) for (const [k, up] of [['f', v => v * 2 ** (st / 6)], ['f', v => v / 2 ** (st / 6)], ['g', v => v - 2 * st], ['g', v => v + 2 * st], ['Q', v => v * (1 + .6 * st)], ['Q', v => v / (1 + .6 * st)]]) { const old = { ...q }; q[k] = up(q[k]); q.f = Math.min(o.hi, Math.max(o.lo, q.f)); q.g = Math.min(0, Math.max(-o.max, q.g)); q.Q = Math.min(qm(q.f), Math.max(.5, q.Q)); const c = cost(F); if (c < best - 1e-6) best = c; else Object.assign(q, old); }
   return F.filter(q => q.g <= -.75).map(q => ({ f: Math.round(q.f), g: Math.round(q.g * 2) / 2, Q: Math.round(q.Q * 10) / 10 })).sort((a, b) => a.f - b.f);
